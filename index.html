@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Weather Dashboard</title>
+
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      background: #0f2027;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 16px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 560px;
+    }
+
+    h1 {
+      font-size: 28px;
+      font-weight: 700;
+      color: #ffffff;
+      text-align: center;
+      margin-bottom: 8px;
+      letter-spacing: 1px;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #a0aec0;
+      font-size: 14px;
+      margin-bottom: 28px;
+    }
+
+    .search-bar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .search-bar input {
+      flex: 1;
+      padding: 12px 16px;
+      font-size: 15px;
+      border: 1.5px solid #2d3748;
+      border-radius: 12px;
+      outline: none;
+      background: #1a202c;
+      color: #e2e8f0;
+    }
+
+    .search-bar input::placeholder { color: #4a5568; }
+
+    .search-bar input:focus {
+      border-color: #63b3ed;
+    }
+
+    .search-bar button {
+      padding: 12px 22px;
+      background: #3182ce;
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .search-bar button:hover { background: #2b6cb0; }
+
+    .error {
+      color: #fc8181;
+      font-size: 14px;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    .loading {
+      text-align: center;
+      color: #90cdf4;
+      font-size: 14px;
+      margin: 20px 0;
+    }
+
+    /* Main weather card */
+    .weather-card {
+      background: #1a202c;
+      border-radius: 20px;
+      padding: 28px;
+      border: 1px solid #2d3748;
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 24px;
+    }
+
+    .city-name {
+      font-size: 22px;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    .date {
+      font-size: 13px;
+      color: #718096;
+      margin-top: 4px;
+    }
+
+    .unit-toggle {
+      display: flex;
+      gap: 6px;
+    }
+
+    .unit-btn {
+      padding: 5px 12px;
+      border-radius: 8px;
+      border: 1.5px solid #2d3748;
+      background: transparent;
+      color: #718096;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .unit-btn.active {
+      background: #3182ce;
+      color: #fff;
+      border-color: #3182ce;
+    }
+
+    /* Big temp row */
+    .temp-row {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      margin-bottom: 28px;
+      padding: 20px;
+      background: #2d3748;
+      border-radius: 16px;
+    }
+
+    .weather-icon { font-size: 64px; line-height: 1; }
+
+    .temp-right {}
+
+    .temperature {
+      font-size: 54px;
+      font-weight: 700;
+      color: #90cdf4;
+      line-height: 1;
+    }
+
+    .description {
+      font-size: 16px;
+      color: #a0aec0;
+      text-transform: capitalize;
+      margin-top: 6px;
+    }
+
+    .feels {
+      font-size: 13px;
+      color: #718096;
+      margin-top: 4px;
+    }
+
+    /* Stats */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .stat-box {
+      background: #2d3748;
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .stat-icon {
+      font-size: 28px;
+      line-height: 1;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: #718096;
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 18px;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+
+    /* Footer */
+    .footer {
+      text-align: center;
+      margin-top: 20px;
+      font-size: 12px;
+      color: #4a5568;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+
+    function getIcon(id) {
+      if (id >= 200 && id < 300) return "⛈️";
+      if (id >= 300 && id < 400) return "🌦️";
+      if (id >= 500 && id < 600) return "🌧️";
+      if (id >= 600 && id < 700) return "❄️";
+      if (id >= 700 && id < 800) return "🌫️";
+      if (id === 800)             return "☀️";
+      if (id === 801)             return "🌤️";
+      if (id >= 802)             return "☁️";
+      return "🌡️";
+    }
+
+    function toF(c) { return Math.round(c * 9 / 5 + 32); }
+
+    function App() {
+      const [city, setCity]       = React.useState("");
+      const [weather, setWeather] = React.useState(null);
+      const [error, setError]     = React.useState("");
+      const [loading, setLoading] = React.useState(false);
+      const [unit, setUnit]       = React.useState("C");
+
+      async function fetchWeather() {
+        if (!city.trim()) { setError("Please enter a city name."); return; }
+        setError(""); setWeather(null); setLoading(true);
+
+        const API_KEY = "a7e5af1f9c0a39602d3119ae2a4f52ec";
+
+        try {
+          const res = await fetch(
+            `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&appid=${API_KEY}&units=metric`
+          );
+          if (!res.ok) { const e = await res.json(); throw new Error(e.message); }
+          const data = await res.json();
+          setWeather(data);
+        } catch(e) {
+          setError(e.message === "city not found"
+            ? "City not found. Please try again."
+            : "Error: " + e.message);
+        } finally { setLoading(false); }
+      }
+
+      function handleKey(e) { if (e.key === "Enter") fetchWeather(); }
+
+      const tempC  = weather ? Math.round(weather.main.temp)       : null;
+      const feelsC = weather ? Math.round(weather.main.feels_like) : null;
+      const dispT  = unit === "C" ? tempC  : toF(tempC);
+      const dispF  = unit === "C" ? feelsC : toF(feelsC);
+      const wind   = weather ? (unit === "C"
+        ? Math.round(weather.wind.speed * 3.6) + " km/h"
+        : Math.round(weather.wind.speed * 2.237) + " mph") : null;
+
+      const today = new Date().toLocaleDateString("en-US", {
+        weekday: "long", year: "numeric", month: "long", day: "numeric"
+      });
+
+      return (
+        <div className="container">
+          <h1>🌤 Weather Dashboard</h1>
+          <p className="subtitle">Real-time weather for any city in the world</p>
+
+          <div className="search-bar">
+            <input
+              type="text"
+              placeholder="Enter city name..."
+              value={city}
+              onChange={e => setCity(e.target.value)}
+              onKeyDown={handleKey}
+            />
+            <button onClick={fetchWeather}>Search</button>
+          </div>
+
+          {error && <p className="error">{error}</p>}
+          {loading && <p className="loading">Fetching weather data...</p>}
+
+          {weather && (
+            <div className="weather-card">
+
+              <div className="card-top">
+                <div>
+                  <div className="city-name">{weather.name}, {weather.sys.country}</div>
+                  <div className="date">{today}</div>
+                </div>
+                <div className="unit-toggle">
+                  <button className={`unit-btn ${unit === "C" ? "active" : ""}`} onClick={() => setUnit("C")}>°C</button>
+                  <button className={`unit-btn ${unit === "F" ? "active" : ""}`} onClick={() => setUnit("F")}>°F</button>
+                </div>
+              </div>
+
+              <div className="temp-row">
+                <div className="weather-icon">{getIcon(weather.weather[0].id)}</div>
+                <div className="temp-right">
+                  <div className="temperature">{dispT}°{unit}</div>
+                  <div className="description">{weather.weather[0].description}</div>
+                  <div className="feels">Feels like {dispF}°{unit}</div>
+                </div>
+              </div>
+
+              <div className="stats-grid">
+                <div className="stat-box">
+                  <div className="stat-icon">💧</div>
+                  <div>
+                    <div className="stat-label">Humidity</div>
+                    <div className="stat-value">{weather.main.humidity}%</div>
+                  </div>
+                </div>
+                <div className="stat-box">
+                  <div className="stat-icon">💨</div>
+                  <div>
+                    <div className="stat-label">Wind speed</div>
+                    <div className="stat-value">{wind}</div>
+                  </div>
+                </div>
+                <div className="stat-box">
+                  <div className="stat-icon">🌡️</div>
+                  <div>
+                    <div className="stat-label">Pressure</div>
+                    <div className="stat-value">{weather.main.pressure} hPa</div>
+                  </div>
+                </div>
+                <div className="stat-box">
+                  <div className="stat-icon">👁️</div>
+                  <div>
+                    <div className="stat-label">Visibility</div>
+                    <div className="stat-value">{weather.visibility ? (weather.visibility / 1000).toFixed(1) + " km" : "N/A"}</div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          )}
+
+          <p className="footer">Powered by OpenWeatherMap API</p>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
